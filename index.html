@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>IAM Policy Reviewer</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+    textarea { width: 100%; height: 220px; }
+    pre { background:#0b1020; color:#e8f0ff; padding:12px; border-radius:8px; overflow:auto; }
+    input, button { padding:10px; margin-right:8px; }
+  </style>
+</head>
+<body>
+  <h1>IAM Policy Reviewer</h1>
+  <p>Paste an IAM policy JSON below.</p>
+  <input id="url" placeholder="Function URL (https://...on.aws/)" size="60" />
+  <input id="token" placeholder="Bearer token" size="30" />
+  <br/><br/>
+  <textarea id="policy" placeholder='{"Version":"2012-10-17","Statement":[...]}'></textarea>
+  <br/>
+  <button id="run">Analyze</button>
+  <h3>Summary</h3>
+  <pre id="summary">—</pre>
+  <h3>Findings</h3>
+  <pre id="findings">—</pre>
+  <h3>Suggestions</h3>
+  <pre id="suggestions">—</pre>
+  <h3>Risk</h3>
+  <pre id="risk">—</pre>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    $("run").addEventListener("click", async () => {
+      const url = $("url").value.trim();
+      const token = $("token").value.trim();
+      const policy = $("policy").value.trim();
+      $("summary").textContent = "Running...";
+      $("findings").textContent = "—";
+      $("suggestions").textContent = "—";
+      $("risk").textContent = "—";
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { "Authorization": `Bearer ${token}` } : {})
+          },
+          body: JSON.stringify({ policy: JSON.parse(policy) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(JSON.stringify(data));
+        $("summary").textContent = data.summary || "—";
+        $("findings").textContent = JSON.stringify(data.findings, null, 2);
+        $("suggestions").textContent = JSON.stringify(data.suggestions, null, 2);
+        $("risk").textContent = JSON.stringify(data.risk, null, 2);
+      } catch (e) {
+        $("summary").textContent = String(e);
+      }
+    });
+  </script>
+</body>
+</html>
